@@ -300,6 +300,96 @@ class Thread
       end
     end
 
+    # After fork(2), in the child: only the forking thread lives on, as in
+    # CRuby. The other threads' tasks are the parent's, copied with the
+    # process, and never run here: each ends now, without its ensure
+    # clauses (the parent's thread runs those), and reads as killed. The
+    # forking thread is the child's main thread.
+    #
+    # Ending a task wakes the tasks joined on it, and a woken task of a
+    # higher priority would run before this method returns: the old main
+    # thread's watchdog, which ends that program's threads, the forking
+    # one among them. So every task is first taken out of its wait queue
+    # (suspended), the watchdogs included, and only then ended; nothing is
+    # left to wake. Inside a synchronous execution the scheduler is locked
+    # and refuses both: the threads then only read as killed, and their
+    # tasks stay until the process ends.
+    def __after_fork_child
+      me = current
+      others = [] #: Array[Thread]
+      threads = @by_task.values
+      i = 0
+      n = threads.size
+      while i < n
+        th = threads[i]
+        others.push(th) unless th.equal?(me)
+        i += 1
+      end
+      dogs = @old_dogs
+      dog = @watchdog
+      dogs.push(dog) if dog
+      @old_dogs = []
+      @watchdog = nil
+      @watchdog_main = nil
+      tasks = [] #: Array[Task]
+      i = 0
+      n = others.size
+      while i < n
+        task = others[i].__task
+        tasks.push(task) if task
+        i += 1
+      end
+      i = 0
+      n = dogs.size
+      while i < n
+        tasks.push(dogs[i])
+        i += 1
+      end
+      schedulable = true
+      i = 0
+      n = tasks.size
+      while i < n
+        task = tasks[i]
+        begin
+          task.suspend unless task.status == :DORMANT
+        rescue ArgumentError
+          # gone already
+        rescue RuntimeError => e
+          raise e unless __unschedulable?(e)
+          schedulable = false
+        end
+        i += 1
+      end
+      if schedulable
+        i = 0
+        while i < n
+          task = tasks[i]
+          begin
+            task.terminate unless task.status == :DORMANT
+          rescue ArgumentError
+          end
+          i += 1
+        end
+        i = 0
+        n = dogs.size
+        while i < n
+          __retire_dog(dogs[i])
+          i += 1
+        end
+      end
+      i = 0
+      n = others.size
+      while i < n
+        others[i].__ended_in_child
+        i += 1
+      end
+      unless me.equal?(@main)
+        __set_main(me)
+        @main_on_task = __on_task?
+      end
+      nil
+    end
+
     # End the threads a main program made
     def __kill_all(program)
       threads = @by_task.values
@@ -689,6 +779,15 @@ class Thread
   end
   alias terminate kill
   alias exit kill
+
+  # In a forked child, once Thread.__after_fork_child ended this thread's
+  # task (the parent's copy, which never runs here): it reads as killed,
+  # and a join returns
+  def __ended_in_child
+    @killed = true
+    __done?
+    nil
+  end
 
   # set by Thread.__sleep around a root-context sleep, which has no task status
   def __sleeping=(flag)

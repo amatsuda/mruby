@@ -139,6 +139,8 @@ assert('Numeric#step with keywords') do
   assert_raise(ArgumentError) { 1.step(3, to: 4) { break } }
   assert_raise(ArgumentError) { 1.step(3, 1, by: 1) { break } }
   assert_raise(ArgumentError) { 1.step(foo: 1) { break } }
+  assert_raise(ArgumentError) { 1.step(to: false) { break } }
+  assert_raise(NoMethodError) { 1.step(3, false) { break } }
 end
 
 assert('Numeric#step with keywords and Float') do

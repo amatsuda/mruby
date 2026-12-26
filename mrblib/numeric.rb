@@ -112,15 +112,15 @@ class Integer
   # given as the keywords `to` and `by` as well.
   #
   def step(num=nil, step=nil, by: nil, to: nil, &block)
-    if to
+    unless to.nil?
       raise ArgumentError, "to is given twice" if num
       num = to
     end
-    if by
+    unless by.nil?
       raise ArgumentError, "step is given twice" if step
       step = by
     end
-    step ||= 1
+    step = 1 if step.nil?
     raise ArgumentError, "step can't be 0" if step == 0
     return to_enum(:step, num, step) unless block
 
@@ -159,15 +159,15 @@ class Float
   # given as the keywords `to` and `by` as well.
   #
   def step(num=nil, step=nil, by: nil, to: nil, &block)
-    if to
+    unless to.nil?
       raise ArgumentError, "to is given twice" if num
       num = to
     end
-    if by
+    unless by.nil?
       raise ArgumentError, "step is given twice" if step
       step = by
     end
-    step ||= 1
+    step = 1 if step.nil?
     raise ArgumentError, "step can't be 0" if step == 0
     return to_enum(:step, num, step) unless block
 

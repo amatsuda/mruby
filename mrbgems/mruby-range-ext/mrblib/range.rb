@@ -90,14 +90,16 @@ class Range
       return last(n).reverse unless Integer === last && (val.nil? || Integer === val)
       n = Integer.__ensure(n)
       raise ArgumentError, "negative array size (or size too big)" if n < 0
-      last -= 1 if exclude_end?
       ary = []
-      while n > 0 && (val.nil? || val <= last)
+      return ary if n == 0 || (val && (exclude_end? ? val >= last : val > last))
+      last -= 1 if exclude_end?
+      # no step past the last element, which may be the least Integer there is
+      while true
         ary << last
-        last -= 1
         n -= 1
+        return ary if n == 0 || last == val
+        last -= 1
       end
-      return ary
     end
 
     cmp = val.nil? ? -1 : val <=> last

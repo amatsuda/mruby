@@ -252,6 +252,8 @@ assert('Range#max and #min with a number') do
   assert_equal [], (1..5).max(0)
   assert_equal [], (5..1).max(2)
   assert_equal [3, 2], (..3).max(2)
+  assert_equal [], (5...5).max(2)
+  assert_equal [5], (5..5).max(2)
   assert_equal ["bb", "ba"], ("a".."bb").max(2)
   assert_equal ["d", "c"], ("a"..."e").max(2)
   assert_equal [1, 2], (1..5).max(2) { |a, b| b <=> a }
@@ -270,6 +272,21 @@ assert('Range#max and #min with a number') do
   assert_raise(RangeError) { (..3).max(2) { |a, b| a <=> b } }
   assert_raise(RangeError) { (..3).min(2) }
   assert_raise(RangeError) { (1..).min(2) { |a, b| a <=> b } }
+end
+
+assert('Range#max with a number and the least Integer') do
+  # the least mrb_int of 32 and of 64 bits; a step below it overflows in a
+  # build without mruby-bigint, as the second does where mrb_int has 32
+  los = [-0x7fffffff - 1]
+  begin
+    los << los[0] * 0x10000 * 0x10000
+  rescue RangeError
+  end
+  los.each do |lo|
+    assert_equal [lo], (lo..lo).max(2)
+    assert_equal [], (lo...lo).max(2)
+    assert_equal [lo + 1, lo], (lo..lo + 1).max(3)
+  end
 end
 
 assert('Range#max and #min with a number and floats') do

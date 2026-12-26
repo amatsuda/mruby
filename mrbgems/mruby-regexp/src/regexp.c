@@ -3442,8 +3442,8 @@ str_scan_m(mrb_state *mrb, mrb_value self)
 static mrb_value
 str_split(mrb_state *mrb, mrb_value self)
 {
-  mrb_value pattern = mrb_nil_value(), limit_v = mrb_nil_value();
-  mrb_int argc = mrb_get_args(mrb, "|oo", &pattern, &limit_v);
+  mrb_value pattern = mrb_nil_value(), limit_v = mrb_nil_value(), block;
+  mrb_int argc = mrb_get_args(mrb, "|oo&", &pattern, &limit_v, &block);
   mrb_bool limit_given = (argc > 1);
 
   /* mrb_as_int() is mrb_ensure_int_type(), which asks the object nothing:
@@ -3461,7 +3461,7 @@ str_split(mrb_state *mrb, mrb_value self)
     /* Read for the refusal alone: core's `split` searches the literal. */
     if (limit != 1) (void)re_subject_binary(mrb, self, FALSE);
     mrb_value split_args[2] = { pattern, mrb_int_value(mrb, limit) };
-    return mrb_funcall_argv(mrb, self, MRB_SYM(__split), limit_given ? 2 : 1, split_args);
+    return mrb_funcall_with_block(mrb, self, MRB_SYM(__split), limit_given ? 2 : 1, split_args, block);
   }
   if (limit == 1) {
     if (RSTRING_LEN(self) == 0) return mrb_ary_new(mrb);
@@ -3605,9 +3605,11 @@ str_split_m(mrb_state *mrb, mrb_value self)
   mrb_value block;
 
   mrb_get_args(mrb, "*!&", &argv, &argc, &block);
+  /* core's split has yielded already for these */
+  mrb_bool delegated = argc == 0 || mrb_nil_p(argv[0]) || mrb_string_p(argv[0]);
   mrb_value result = str_split(mrb, self);
 
-  if (mrb_nil_p(block)) return result;
+  if (delegated || mrb_nil_p(block)) return result;
   mrb_basic_ptr(result)->c = NULL; /* hide from ObjectSpace.each_object */
   for (mrb_int i = 0; i < RARRAY_LEN(result); i++) {
     int ai = mrb_gc_arena_save(mrb);

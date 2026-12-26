@@ -695,33 +695,51 @@ class Array
   # call-seq:
   #   array.max -> element
   #   array.max {|a, b| ... } -> element
+  #   array.max(n) -> array
+  #   array.max(n) {|a, b| ... } -> array
   #
-  # Returns the element of `self` that no other element is greater than.
+  # Returns the element of `self` that no other element is greater than, or an
+  # array of the `n` greatest elements, the greatest first.
   #
   # This is an optimized version of Enumerable#max for arrays: without a block
   # the walk is made in C, where an Integer, a Float and a String are compared
   # without a `<=>` send, as they are by Array#sort.
   #
   #    [3, 1, 2].max                    #=> 3
+  #    [3, 1, 2].max(2)                 #=> [3, 2]
   #    [3, 1, 2].max {|a, b| b <=> a }  #=> 1
   #
-  def max(&block)
-    block ? super : __max
+  def max(n = nil, &block)
+    unless n.nil?
+      n = Integer.__ensure(n)
+      raise ArgumentError, "negative size (#{n})" if n < 0
+      return sort(&block).reverse.first(n)
+    end
+    block ? super(&block) : __max
   end
 
   ##
   # call-seq:
   #   array.min -> element
   #   array.min {|a, b| ... } -> element
+  #   array.min(n) -> array
+  #   array.min(n) {|a, b| ... } -> array
   #
-  # Returns the element of `self` that no other element is less than.
+  # Returns the element of `self` that no other element is less than, or an
+  # array of the `n` least elements, the least first.
   # See Array#max for how the two forms are walked.
   #
   #    [3, 1, 2].min                    #=> 1
+  #    [3, 1, 2].min(2)                 #=> [1, 2]
   #    [3, 1, 2].min {|a, b| b <=> a }  #=> 3
   #
-  def min(&block)
-    block ? super : __min
+  def min(n = nil, &block)
+    unless n.nil?
+      n = Integer.__ensure(n)
+      raise ArgumentError, "negative size (#{n})" if n < 0
+      return sort(&block).first(n)
+    end
+    block ? super(&block) : __min
   end
 
   ##

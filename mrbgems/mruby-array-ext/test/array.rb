@@ -1491,3 +1491,19 @@ assert('Array#max and #min with <=> that answers other than -1, 0 and 1') do
   assert_equal 1, a.min.v
   assert_equal [1, 2, 3, 4], a.sort.map(&:v)
 end
+
+assert('Array#max and #min with a number') do
+  a = [3, 5, 2, 9]
+  assert_equal [9, 5], a.max(2)
+  assert_equal [2, 3], a.min(2)
+  assert_equal [2, 3], a.max(2) { |x, y| y <=> x }
+  assert_equal [9, 5], a.min(2) { |x, y| y <=> x }
+  assert_equal [], a.max(0)
+  assert_equal [2, 3, 5, 9], a.min(10)
+  assert_equal [], [].max(1)
+  assert_equal 9, a.max(nil)
+  assert_equal [3, 5, 2, 9], a
+  assert_raise(ArgumentError) { a.max(-1) }
+  assert_raise(ArgumentError) { a.min(-1) }
+  assert_raise(ArgumentError) { [1, "a"].max(1) }
+end

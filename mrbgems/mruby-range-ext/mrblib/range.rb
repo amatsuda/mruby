@@ -80,6 +80,7 @@ class Range
     end
 
     cmp = val.nil? ? -1 : val <=> last
+    raise ArgumentError, "comparison of #{val.class} with #{last.class} failed" if cmp.nil?
     return nil if cmp > 0
     return last unless exclude_end?
 
@@ -112,6 +113,7 @@ class Range
     end
 
     cmp = last.nil? ? -1 : val <=> last
+    raise ArgumentError, "comparison of #{val.class} with #{last.class} failed" if cmp.nil?
     return nil if cmp > 0 || (cmp == 0 && exclude_end?)
     val
   end
@@ -121,13 +123,13 @@ class Range
   #    rng.minmax                   -> [min, max]
   #    rng.minmax {|a,b| block }    -> [min, max]
   #
-  # Returns what #min and #max do. The elements are walked for a block alone.
+  # Returns what #min and #max do, for a block as well.
   #
   #   (10..20).minmax   #=> [10, 20]
   #   (1..2.5).minmax   #=> [1, 2.5]
   #
   def minmax(&block)
-    block ? super : [min, max]
+    [min(&block), max(&block)]
   end
 
   ##

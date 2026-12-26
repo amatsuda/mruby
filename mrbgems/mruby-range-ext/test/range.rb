@@ -232,12 +232,26 @@ assert('Range#max and #min take the ends of the range with floats') do
   assert_raise(TypeError) { (...1.5).max }
 end
 
+assert('Range#max and #min of ends that cannot be compared any more') do
+  c = Class.new do
+    attr_accessor :answer
+    def <=>(_other) = @answer
+  end
+  a = c.new
+  a.answer = -1
+  range = a..c.new
+  a.answer = nil
+  assert_raise(ArgumentError) { range.max }
+  assert_raise(ArgumentError) { range.min }
+end
+
 assert('Range#minmax') do
   assert_equal [1, 3], (1..3).minmax
   assert_equal [1, 2], (1...3).minmax
   assert_equal [nil, nil], (3..1).minmax
   assert_equal ["a", "c"], ("a".."c").minmax
   assert_equal [3, 1], (1..3).minmax { |a, b| b <=> a }
+  assert_raise(RangeError) { (1..).minmax { |a, b| b <=> a } }
   # does not walk the range, which would not end
   assert_raise(RangeError) { (1..).minmax }
   assert_raise(RangeError) { (..3).minmax }

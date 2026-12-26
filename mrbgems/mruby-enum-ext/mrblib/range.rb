@@ -10,7 +10,8 @@ class Range
   #
   # The elements are not walked where the ends alone tell their number: a
   # range of integers, and one without a begin or an end, whose walk would
-  # not end.
+  # not end. In a build without Float there is no Infinity to answer for the
+  # latter, and it is walked.
   #
   #    (1..10).count                 #=> 10
   #    (1..).count                   #=> Infinity

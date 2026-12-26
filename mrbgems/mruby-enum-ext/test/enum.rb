@@ -396,7 +396,9 @@ assert('Range#count') do
   assert_equal 2, (1..3).count { |x| x > 1 }
   # not walked, which would take too long
   assert_equal 2**29, (1..2**29).count
+end
 
+assert('Range#count with floats') do
   skip unless Object.const_defined?(:Float)
   assert_equal 3, (1..3.5).count
   assert_equal Float::INFINITY, (1..).count

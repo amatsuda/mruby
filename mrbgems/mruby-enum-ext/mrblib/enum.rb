@@ -301,19 +301,86 @@ module Enumerable
   end
   alias collect_concat flat_map
 
+  alias __enum_max max
+  private :__enum_max
+
+  ##
+  # call-seq:
+  #    enum.max                      -> obj
+  #    enum.max {|a, b| block }      -> obj
+  #    enum.max(n)                   -> array
+  #    enum.max(n) {|a, b| block }   -> array
+  #
+  # Returns the greatest element, or an array of the `n` greatest elements, the
+  # greatest first. The elements are compared by the block where one is given.
+  #
+  #    {b: 1, a: 2, c: 3}.max(2)   #=> [[:c, 3], [:b, 1]]
+  #
+  def max(n = nil, &block)
+    return __enum_max(&block) if n.nil?
+    n = Integer.__ensure(n)
+    raise ArgumentError, "negative size (#{n})" if n < 0
+    return [] if n == 0
+    self.to_a.sort(&block).reverse.first(n)
+  end
+
+  alias __enum_min min
+  private :__enum_min
+
+  ##
+  # call-seq:
+  #    enum.min                      -> obj
+  #    enum.min {|a, b| block }      -> obj
+  #    enum.min(n)                   -> array
+  #    enum.min(n) {|a, b| block }   -> array
+  #
+  # Returns the least element, or an array of the `n` least elements, the
+  # least first. The elements are compared by the block where one is given.
+  #
+  #    {b: 1, a: 2, c: 3}.min(2)   #=> [[:a, 2], [:b, 1]]
+  #
+  def min(n = nil, &block)
+    return __enum_min(&block) if n.nil?
+    n = Integer.__ensure(n)
+    raise ArgumentError, "negative size (#{n})" if n < 0
+    return [] if n == 0
+    self.to_a.sort(&block).first(n)
+  end
+
+  # The elements in the order of what the block gives for them, each as
+  # [key, element]. #sort_by would not do, as it gives a lambda the values
+  # yielded together as one array.
+  private def __sort_pairs(block)
+    pairs = []
+    self.each do |*val|
+      pairs << [block.call(*val.__svalue_args(block)), val.__svalue]
+    end
+    pairs.sort_by { |pair| pair[0] }
+  end
+
   ##
   # call-seq:
   #    enum.max_by {|obj| block }      -> obj
+  #    enum.max_by(n) {|obj| block }   -> array
   #    enum.max_by                     -> an_enumerator
   #
   # Returns the object in *enum* that gives the maximum
-  # value from the given block.
+  # value from the given block, or an array of the `n` objects
+  # that do, the maximum first.
   #
   # If no block is given, an enumerator is returned instead.
   #
   #    %w[albatross dog horse].max_by {|x| x.length }   #=> "albatross"
+  #    %w[albatross dog horse].max_by(2) {|x| x.length }   #=> ["albatross", "horse"]
 
-  def max_by(&block)
+  def max_by(n = nil, &block)
+    unless n.nil?
+      return to_enum(:max_by, n) unless block
+      n = Integer.__ensure(n)
+      raise ArgumentError, "negative size (#{n})" if n < 0
+      return [] if n == 0
+      return __sort_pairs(block).reverse.first(n).map { |pair| pair[1] }
+    end
     return to_enum(:max_by) unless block
 
     first = true
@@ -344,16 +411,26 @@ module Enumerable
   ##
   # call-seq:
   #    enum.min_by {|obj| block }      -> obj
+  #    enum.min_by(n) {|obj| block }   -> array
   #    enum.min_by                     -> an_enumerator
   #
   # Returns the object in *enum* that gives the minimum
-  # value from the given block.
+  # value from the given block, or an array of the `n` objects
+  # that do, the minimum first.
   #
   # If no block is given, an enumerator is returned instead.
   #
   #    %w[albatross dog horse].min_by {|x| x.length }   #=> "dog"
+  #    %w[albatross dog horse].min_by(2) {|x| x.length }   #=> ["dog", "horse"]
 
-  def min_by(&block)
+  def min_by(n = nil, &block)
+    unless n.nil?
+      return to_enum(:min_by, n) unless block
+      n = Integer.__ensure(n)
+      raise ArgumentError, "negative size (#{n})" if n < 0
+      return [] if n == 0
+      return __sort_pairs(block).first(n).map { |pair| pair[1] }
+    end
     return to_enum(:min_by) unless block
 
     first = true

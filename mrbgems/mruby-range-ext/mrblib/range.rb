@@ -58,34 +58,36 @@ class Range
   #    rng.max                   -> obj
   #    rng.max {|a,b| block }    -> obj
   #
-  # Returns the maximum value in the range. Returns nil if the range is empty
-  # or excludes its end and the end is not an Integer. For non-numeric ranges
-  # or when a block is given, it delegates to Enumerable#max.
+  # Returns the maximum value in the range, which is its end unless that is
+  # excluded, or nil if the range is empty. An excluded end has to be an
+  # Integer, with an Integer to begin from, unless it is not a number at all:
+  # the elements are then walked, as they are for a block.
   #
   #   (10..20).max      #=> 20
   #   (10...20).max     #=> 19
+  #   (..20).max        #=> 20
   #   ('a'..'z').max    #=> "z"
+  #   ('a'...'z').max   #=> "y"
   #
   def max(&block)
     val = self.begin
     last = self.end
-    return super(&block) if block
-
     raise RangeError, "cannot get the maximum of endless range" if last.nil?
 
-    # fast path for numerics
-    if Numeric === val && Numeric === last
-      raise TypeError if exclude_end? && !(Integer === last)
-      return nil if val > last
-      return nil if val == last && exclude_end?
-
-      max = last
-      max -= 1 if exclude_end?
-      return max
+    if block || (exclude_end? && !(Numeric === last))
+      raise RangeError, "cannot get the maximum of beginless range with custom comparison method" if val.nil?
+      return super(&block)
     end
 
-    # delegate to Enumerable
-    super()
+    cmp = val.nil? ? -1 : val <=> last
+    raise ArgumentError, "comparison of #{val.class} with #{last.class} failed" if cmp.nil?
+    return nil if cmp > 0
+    return last unless exclude_end?
+
+    raise TypeError, "cannot exclude non Integer end value" unless Integer === last
+    return nil if cmp == 0
+    raise TypeError, "cannot exclude end value with non Integer begin value" unless val.nil? || Integer === val
+    last - 1
   end
 
   ##
@@ -93,32 +95,41 @@ class Range
   #    rng.min                   -> obj
   #    rng.min {|a,b| block }    -> obj
   #
-  # Returns the minimum value in the range. For non-numeric ranges or when
-  # a block is given, it delegates to Enumerable#min.
+  # Returns the minimum value in the range, which is its begin, or nil if the
+  # range is empty. The elements are walked for a block alone.
   #
   #   (10..20).min      #=> 10
+  #   (10..).min        #=> 10
   #   ('a'..'z').min    #=> "a"
   #
   def min(&block)
     val = self.begin
     last = self.end
+    raise RangeError, "cannot get the minimum of beginless range" if val.nil?
+
     if block
       raise RangeError, "cannot get the minimum of endless range with custom comparison method" if last.nil?
       return super(&block)
     end
-    return val if last.nil?
 
-    # fast path for numerics
-    if Numeric === val && Numeric === last
-      return nil if val > last
-      return nil if val == last && exclude_end?
+    cmp = last.nil? ? -1 : val <=> last
+    raise ArgumentError, "comparison of #{val.class} with #{last.class} failed" if cmp.nil?
+    return nil if cmp > 0 || (cmp == 0 && exclude_end?)
+    val
+  end
 
-      min = val
-      return min
-    end
-
-    # delegate to Enumerable
-    super()
+  ##
+  # call-seq:
+  #    rng.minmax                   -> [min, max]
+  #    rng.minmax {|a,b| block }    -> [min, max]
+  #
+  # Returns what #min and #max do, for a block as well.
+  #
+  #   (10..20).minmax   #=> [10, 20]
+  #   (1..2.5).minmax   #=> [1, 2.5]
+  #
+  def minmax(&block)
+    [min(&block), max(&block)]
   end
 
   ##

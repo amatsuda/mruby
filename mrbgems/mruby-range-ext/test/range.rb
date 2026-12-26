@@ -207,6 +207,63 @@ assert('Range#max') do
   assert_equal nil, (3003.20..908.1111).max
 end
 
+assert('Range#max and #min take the ends of the range') do
+  assert_equal 3, (..3).max
+  assert_equal 2, (...3).max
+  assert_equal "c", (.."c").max
+  assert_equal "bb", ("a".."bb").max
+  assert_equal "b", ("a"..."c").max
+  assert_equal nil, ("c".."a").max
+  assert_raise(RangeError) { (..."c").max }
+  assert_raise(RangeError) { (nil..nil).max }
+  assert_raise(RangeError) { (..3).max { |a, b| a <=> b } }
+
+  assert_equal "a", ("a"..).min
+  assert_equal nil, ("a"..."a").min
+  assert_raise(RangeError) { (..3).min }
+  assert_raise(RangeError) { (nil..nil).min }
+end
+
+assert('Range#max and #min take the ends of the range with floats') do
+  skip unless Object.const_defined?(:Float)
+  assert_equal 1.5, (..1.5).max
+  assert_equal nil, (3...1.5).max
+  assert_raise(TypeError) { (1.0...3).max }
+  assert_raise(TypeError) { (...1.5).max }
+end
+
+assert('Range#max and #min of ends that cannot be compared any more') do
+  c = Class.new do
+    attr_accessor :answer
+    def <=>(_other) = @answer
+  end
+  a = c.new
+  a.answer = -1
+  range = a..c.new
+  a.answer = nil
+  assert_raise(ArgumentError) { range.max }
+  assert_raise(ArgumentError) { range.min }
+end
+
+assert('Range#minmax') do
+  assert_equal [1, 3], (1..3).minmax
+  assert_equal [1, 2], (1...3).minmax
+  assert_equal [nil, nil], (3..1).minmax
+  assert_equal ["a", "c"], ("a".."c").minmax
+  assert_equal [3, 1], (1..3).minmax { |a, b| b <=> a }
+  assert_raise(RangeError) { (1..).minmax { |a, b| b <=> a } }
+  # does not walk the range, which would not end
+  assert_raise(RangeError) { (1..).minmax }
+  assert_raise(RangeError) { (..3).minmax }
+end
+
+assert('Range#minmax with floats') do
+  skip unless Object.const_defined?(:Float)
+  assert_equal [1, 3.5], (1..3.5).minmax
+  assert_equal [1.5, 3], (1.5..3).minmax
+  assert_raise(TypeError) { (1...3.5).minmax }
+end
+
 assert('Range#max given a block') do
   # passes each pair of values in the range to the block
   acc = []

@@ -387,6 +387,25 @@ assert('Array#minmax - the walk made in C') do
   assert_equal 2, a.minmax.size
 end
 
+assert('Range#count') do
+  assert_equal 3, (1..3).count
+  assert_equal 2, (1...3).count
+  assert_equal 0, (1...1).count
+  assert_equal 0, (3..1).count
+  assert_equal 1, (1..3).count(2)
+  assert_equal 2, (1..3).count { |x| x > 1 }
+  # not walked, which would take too long
+  assert_equal 2**29, (1..2**29).count
+
+  skip unless Object.const_defined?(:Float)
+  assert_equal 3, (1..3.5).count
+  assert_equal Float::INFINITY, (1..).count
+  assert_equal Float::INFINITY, (..1).count
+  assert_equal Float::INFINITY, ("a"..).count
+  assert_equal Float::INFINITY, (1..Float::INFINITY).count
+  assert_equal 0, (1..-Float::INFINITY).count
+end
+
 assert('Array#count - the walk made in C') do
   # `Enumerable#count` reaches an element through a call to `each`, a block
   # call and a `__svalue` send, then compares it with `==`. An Array reads its

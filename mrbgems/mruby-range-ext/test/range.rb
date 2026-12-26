@@ -222,7 +222,9 @@ assert('Range#max and #min take the ends of the range') do
   assert_equal nil, ("a"..."a").min
   assert_raise(RangeError) { (..3).min }
   assert_raise(RangeError) { (nil..nil).min }
+end
 
+assert('Range#max and #min take the ends of the range with floats') do
   skip unless Object.const_defined?(:Float)
   assert_equal 1.5, (..1.5).max
   assert_equal nil, (3...1.5).max
@@ -239,7 +241,9 @@ assert('Range#minmax') do
   # does not walk the range, which would not end
   assert_raise(RangeError) { (1..).minmax }
   assert_raise(RangeError) { (..3).minmax }
+end
 
+assert('Range#minmax with floats') do
   skip unless Object.const_defined?(:Float)
   assert_equal [1, 3.5], (1..3.5).minmax
   assert_equal [1.5, 3], (1.5..3).minmax

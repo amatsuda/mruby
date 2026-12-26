@@ -3608,6 +3608,7 @@ str_split_m(mrb_state *mrb, mrb_value self)
   mrb_value result = str_split(mrb, self);
 
   if (mrb_nil_p(block)) return result;
+  mrb_basic_ptr(result)->c = NULL; /* hide from ObjectSpace.each_object */
   for (mrb_int i = 0; i < RARRAY_LEN(result); i++) {
     int ai = mrb_gc_arena_save(mrb);
     mrb_yield(mrb, block, RARRAY_PTR(result)[i]);

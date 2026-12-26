@@ -1616,6 +1616,13 @@ assert('String#split with a limit of 1 gives a new string') do
   str = "a,b"
   str.split(",", 1)[0].replace("z")
   assert_equal "a,b", str
+  # long enough to share its buffer
+  str = "a" * 100
+  got = str.split(",", 1)[0]
+  got[0] = "z"
+  assert_equal "a" * 100, str
+  str[1] = "y"
+  assert_equal "z" + "a" * 99, got
 end
 
 assert('String#split(UTF-8)', '15.2.10.5.35') do

@@ -201,6 +201,10 @@ assert('Range#inspect', '15.2.14.4.13') do
   assert_equal "0...", (0...).inspect
   assert_equal "\"a\"..", ("a"..).inspect
   assert_equal "\"a\"...", ("a"...).inspect
+  assert_equal "..1", (..1).inspect
+  assert_equal "...1", (...1).inspect
+  assert_equal "nil..nil", (nil..nil).inspect
+  assert_equal "nil...nil", (nil...nil).inspect
 end
 
 assert('Range#eql?', '15.2.14.4.14') do

@@ -569,6 +569,7 @@ assert('Enumerable#max and #min with a number') do
   assert_equal [[:a, 2], [:b, 1]], h.max(2) { |x, y| y <=> x }
   assert_equal [[:c, 3], [:b, 1]], h.min(2) { |x, y| y <=> x }
   assert_equal [], h.max(0)
+  assert_equal [], h.min(0) { raise "not called" }
   assert_equal [[:c, 3], [:b, 1], [:a, 2]], h.max(9)
   assert_equal [:c, 3], h.max(nil)
   assert_equal [:a, 2], h.min(nil)
@@ -581,7 +582,17 @@ assert('Enumerable#max_by and #min_by with a number') do
   a = %w[albatross dog horse]
   assert_equal %w[albatross horse], a.max_by(2) { |x| x.size }
   assert_equal %w[dog horse], a.min_by(2) { |x| x.size }
-  assert_equal [], a.max_by(0) { |x| x.size }
+  assert_equal [], a.max_by(0) { |x| raise "not called" }
+  e = Class.new do
+    include Enumerable
+    def each
+      yield 1, 9
+      yield 3, 4
+    end
+  end.new
+  assert_equal [[1, 9]], e.max_by(1, &->(_x, y) { y })
+  assert_equal [[3, 4]], e.min_by(1, &->(_x, y) { y })
+  assert_equal [[3, 4]], e.max_by(1) { |x| x }
   assert_equal "dog", a.min_by(nil) { |x| x.size }
   assert_equal %w[albatross horse], a.max_by(2).each { |x| x.size }
   assert_equal [[:b, 1]], {a: 2, b: 1}.min_by(1) { |_, v| v }

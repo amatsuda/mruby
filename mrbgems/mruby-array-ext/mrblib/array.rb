@@ -713,6 +713,7 @@ class Array
     unless n.nil?
       n = Integer.__ensure(n)
       raise ArgumentError, "negative size (#{n})" if n < 0
+      return [] if n == 0
       return sort(&block).reverse.first(n)
     end
     block ? super(&block) : __max
@@ -737,6 +738,7 @@ class Array
     unless n.nil?
       n = Integer.__ensure(n)
       raise ArgumentError, "negative size (#{n})" if n < 0
+      return [] if n == 0
       return sort(&block).first(n)
     end
     block ? super(&block) : __min

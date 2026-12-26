@@ -1506,4 +1506,6 @@ assert('Array#max and #min with a number') do
   assert_raise(ArgumentError) { a.max(-1) }
   assert_raise(ArgumentError) { a.min(-1) }
   assert_raise(ArgumentError) { [1, "a"].max(1) }
+  assert_equal [], [1, "a"].max(0)
+  assert_equal [], [1, "a"].min(0)
 end

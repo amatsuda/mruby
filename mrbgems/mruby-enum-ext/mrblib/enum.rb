@@ -320,6 +320,7 @@ module Enumerable
     return __enum_max(&block) if n.nil?
     n = Integer.__ensure(n)
     raise ArgumentError, "negative size (#{n})" if n < 0
+    return [] if n == 0
     self.to_a.sort(&block).reverse.first(n)
   end
 
@@ -342,7 +343,19 @@ module Enumerable
     return __enum_min(&block) if n.nil?
     n = Integer.__ensure(n)
     raise ArgumentError, "negative size (#{n})" if n < 0
+    return [] if n == 0
     self.to_a.sort(&block).first(n)
+  end
+
+  # The elements in the order of what the block gives for them, each as
+  # [key, element]. #sort_by would not do, as it gives a lambda the values
+  # yielded together as one array.
+  private def __sort_pairs(block)
+    pairs = []
+    self.each do |*val|
+      pairs << [block.call(*val.__svalue_args(block)), val.__svalue]
+    end
+    pairs.sort_by { |pair| pair[0] }
   end
 
   ##
@@ -365,7 +378,8 @@ module Enumerable
       return to_enum(:max_by, n) unless block
       n = Integer.__ensure(n)
       raise ArgumentError, "negative size (#{n})" if n < 0
-      return self.sort_by(&block).reverse.first(n)
+      return [] if n == 0
+      return __sort_pairs(block).reverse.first(n).map { |pair| pair[1] }
     end
     return to_enum(:max_by) unless block
 
@@ -414,7 +428,8 @@ module Enumerable
       return to_enum(:min_by, n) unless block
       n = Integer.__ensure(n)
       raise ArgumentError, "negative size (#{n})" if n < 0
-      return self.sort_by(&block).first(n)
+      return [] if n == 0
+      return __sort_pairs(block).first(n).map { |pair| pair[1] }
     end
     return to_enum(:min_by) unless block
 

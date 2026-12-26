@@ -3571,39 +3571,8 @@ mrb_str_rindex_m(mrb_state *mrb, mrb_value str)
 
 /* 15.2.10.5.35 */
 
-/*
- *  call-seq:
- *     str.split(separator=nil, [limit])   => anArray
- *
- *  Divides *str* into substrings based on a delimiter, returning an array
- *  of these substrings.
- *
- *  If *separator* is a `String`, then its contents are used as
- *  the delimiter when splitting *str*. If *separator* is a single
- *  space, *str* is split on whitespace, with leading whitespace and runs
- *  of contiguous whitespace characters ignored.
- *
- *  If *separator* is omitted or `nil` (which is the default),
- *  *str* is split on whitespace as if ' ' were specified.
- *
- *  If the *limit* parameter is omitted, trailing null fields are
- *  suppressed. If *limit* is a positive number, at most that number of
- *  fields will be returned (if *limit* is `1`, the entire
- *  string is returned as the only entry in an array). If negative, there is no
- *  limit to the number of fields returned, and trailing null fields are not
- *  suppressed.
- *
- *     " now's  the time".split        #=> ["now's", "the", "time"]
- *     " now's  the time".split(' ')   #=> ["now's", "the", "time"]
- *
- *     "mellow yellow".split("ello")   #=> ["m", "w y", "w"]
- *     "1,2,,3,4,,".split(',')         #=> ["1", "2", "", "3", "4"]
- *     "1,2,,3,4,,".split(',', 4)      #=> ["1", "2", "", "3,4,,"]
- *     "1,2,,3,4,,".split(',', -4)     #=> ["1", "2", "", "3", "4", "", ""]
- */
-
 static mrb_value
-mrb_str_split_m(mrb_state *mrb, mrb_value str)
+str_split(mrb_state *mrb, mrb_value str)
 {
   mrb_value spat = mrb_nil_value();
   enum {awk, string} split_type = string;
@@ -3617,7 +3586,9 @@ mrb_str_split_m(mrb_state *mrb, mrb_value str)
     if (lim == 1) {
       if (RSTRING_LEN(str) == 0)
         return mrb_ary_new_capa(mrb, 0);
-      return mrb_ary_new_from_values(mrb, 1, &str);
+      /* a new string, not the receiver itself */
+      tmp = mrb_str_byte_subseq(mrb, str, 0, RSTRING_LEN(str));
+      return mrb_ary_new_from_values(mrb, 1, &tmp);
     }
     i = 1;
   }
@@ -3705,6 +3676,59 @@ mrb_str_split_m(mrb_state *mrb, mrb_value str)
   }
 
   return result;
+}
+
+/*
+ *  call-seq:
+ *     str.split(separator=nil, [limit])                => anArray
+ *     str.split(separator=nil, [limit]) {|sub| block } => str
+ *
+ *  Divides *str* into substrings based on a delimiter, returning an array
+ *  of these substrings.
+ *
+ *  If *separator* is a `String`, then its contents are used as
+ *  the delimiter when splitting *str*. If *separator* is a single
+ *  space, *str* is split on whitespace, with leading whitespace and runs
+ *  of contiguous whitespace characters ignored.
+ *
+ *  If *separator* is omitted or `nil` (which is the default),
+ *  *str* is split on whitespace as if ' ' were specified.
+ *
+ *  If the *limit* parameter is omitted, trailing null fields are
+ *  suppressed. If *limit* is a positive number, at most that number of
+ *  fields will be returned (if *limit* is `1`, the entire
+ *  string is returned as the only entry in an array). If negative, there is no
+ *  limit to the number of fields returned, and trailing null fields are not
+ *  suppressed.
+ *
+ *  With a block, each substring is passed to it, and *str* is returned.
+ *
+ *     " now's  the time".split        #=> ["now's", "the", "time"]
+ *     " now's  the time".split(' ')   #=> ["now's", "the", "time"]
+ *
+ *     "mellow yellow".split("ello")   #=> ["m", "w y", "w"]
+ *     "1,2,,3,4,,".split(',')         #=> ["1", "2", "", "3", "4"]
+ *     "1,2,,3,4,,".split(',', 4)      #=> ["1", "2", "", "3,4,,"]
+ *     "1,2,,3,4,,".split(',', -4)     #=> ["1", "2", "", "3", "4", "", ""]
+ */
+
+static mrb_value
+mrb_str_split_m(mrb_state *mrb, mrb_value str)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+  mrb_value block;
+
+  mrb_get_args(mrb, "*!&", &argv, &argc, &block);
+  mrb_value result = str_split(mrb, str);
+
+  if (mrb_nil_p(block)) return result;
+  for (mrb_int i = 0; i < RARRAY_LEN(result); i++) {
+    int ai = mrb_gc_arena_save(mrb);
+    mrb_yield(mrb, block, RARRAY_PTR(result)[i]);
+    mrb_gc_arena_restore(mrb, ai);
+  }
+  return str;
 }
 
 static mrb_bool
@@ -4843,7 +4867,7 @@ static const mrb_mt_entry string_rom_entries[] = {
   MRB_MT_ENTRY(mrb_str_rindex_m,        MRB_SYM(rindex),          MRB_ARGS_ANY()),                    /* 15.2.10.5.31 */
   MRB_MT_ENTRY(mrb_str_size,            MRB_SYM(size),            MRB_ARGS_NONE()),                   /* 15.2.10.5.33 */
   MRB_MT_ENTRY(mrb_str_aref_m,          MRB_SYM(slice),           MRB_ARGS_ANY()),                    /* 15.2.10.5.34 */
-  MRB_MT_ENTRY(mrb_str_split_m,         MRB_SYM(split),           MRB_ARGS_ANY()),                    /* 15.2.10.5.35 */
+  MRB_MT_ENTRY(mrb_str_split_m,         MRB_SYM(split),           MRB_ARGS_OPT(2) | MRB_ARGS_BLOCK()), /* 15.2.10.5.35 */
   MRB_MT_ENTRY(mrb_str_to_i,            MRB_SYM(to_i),            MRB_ARGS_ANY()),                    /* 15.2.10.5.39 */
   MRB_MT_ENTRY(mrb_str_to_s,            MRB_SYM(to_s),            MRB_ARGS_NONE()),                   /* 15.2.10.5.40 */
   MRB_MT_ENTRY(mrb_str_to_s,            MRB_SYM(to_str),          MRB_ARGS_NONE()),

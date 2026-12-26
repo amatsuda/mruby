@@ -3429,7 +3429,7 @@ str_scan_m(mrb_state *mrb, mrb_value self)
 }
 
 /*
- * String#split(pattern = nil, limit = 0)
+ * The array of String#split(pattern = nil, limit = 0)
  *
  * The regexp form is answered here; a nil or String pattern goes back to
  * core's split, captured as `__split`, which reaches no search of this
@@ -3440,7 +3440,7 @@ str_scan_m(mrb_state *mrb, mrb_value self)
  * waits behind it.
  */
 static mrb_value
-str_split_m(mrb_state *mrb, mrb_value self)
+str_split(mrb_state *mrb, mrb_value self)
 {
   mrb_value pattern = mrb_nil_value(), limit_v = mrb_nil_value();
   mrb_int argc = mrb_get_args(mrb, "|oo", &pattern, &limit_v);
@@ -3465,7 +3465,9 @@ str_split_m(mrb_state *mrb, mrb_value self)
   }
   if (limit == 1) {
     if (RSTRING_LEN(self) == 0) return mrb_ary_new(mrb);
-    return mrb_ary_new_from_values(mrb, 1, &self);
+    /* a new string, not the receiver itself */
+    mrb_value whole = mrb_str_byte_subseq(mrb, self, 0, RSTRING_LEN(self));
+    return mrb_ary_new_from_values(mrb, 1, &whole);
   }
   /* nil and String patterns already went to `__split` above, so the String
      branch of the check is unreachable here and nothing needs quoting. */
@@ -3587,6 +3589,31 @@ done:
     clear_match_globals(mrb);
   }
   return result;
+}
+
+/*
+ * String#split(pattern = nil, limit = 0)
+ * String#split(pattern = nil, limit = 0) { |sub| ... }
+ *
+ * With a block, each substring is passed to it, and the receiver is returned.
+ */
+static mrb_value
+str_split_m(mrb_state *mrb, mrb_value self)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+  mrb_value block;
+
+  mrb_get_args(mrb, "*!&", &argv, &argc, &block);
+  mrb_value result = str_split(mrb, self);
+
+  if (mrb_nil_p(block)) return result;
+  for (mrb_int i = 0; i < RARRAY_LEN(result); i++) {
+    int ai = mrb_gc_arena_save(mrb);
+    mrb_yield(mrb, block, RARRAY_PTR(result)[i]);
+    mrb_gc_arena_restore(mrb, ai);
+  }
+  return self;
 }
 
 /*
@@ -4075,7 +4102,7 @@ mrb_mruby_regexp_gem_init(mrb_state *mrb)
   mrb_define_method(mrb, str, "gsub", str_gsub_m, MRB_ARGS_ANY()|MRB_ARGS_BLOCK());
   mrb_define_method(mrb, str, "gsub!", str_gsub_bang, MRB_ARGS_ANY()|MRB_ARGS_BLOCK());
   mrb_define_method(mrb, str, "scan", str_scan_m, MRB_ARGS_REQ(1)|MRB_ARGS_BLOCK());
-  mrb_define_method(mrb, str, "split", str_split_m, MRB_ARGS_OPT(2));
+  mrb_define_method(mrb, str, "split", str_split_m, MRB_ARGS_OPT(2) | MRB_ARGS_BLOCK());
   mrb_define_method(mrb, str, "slice!", str_slice_bang, MRB_ARGS_ANY());
   mrb_define_method(mrb, str, "index", str_index_m, MRB_ARGS_ANY());
   mrb_define_method(mrb, str, "rindex", str_rindex_m, MRB_ARGS_ANY());

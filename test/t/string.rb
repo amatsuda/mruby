@@ -1599,6 +1599,25 @@ assert('String#split', '15.2.10.5.35') do
   assert_equal ['a', 'b', 'c'], 'abc'.split("")
 end
 
+assert('String#split with a block') do
+  str = "a,b,,c,"
+  got = []
+  assert_same str, str.split(",") { |s| got << s }
+  assert_equal ["a", "b", "", "c"], got
+  got = []
+  str.split(",", -1) { |s| got << s }
+  assert_equal ["a", "b", "", "c", ""], got
+  assert_equal "b", str.split(",") { |s| break s if s == "b" }
+  str.split(",", 1) { |s| s.replace("z") }
+  assert_equal "a,b,,c,", str
+end
+
+assert('String#split with a limit of 1 gives a new string') do
+  str = "a,b"
+  str.split(",", 1)[0].replace("z")
+  assert_equal "a,b", str
+end
+
 assert('String#split(UTF-8)', '15.2.10.5.35') do
   got = "こんにちは世界!".split('')
   assert_equal ['こ', 'ん', 'に', 'ち', 'は', '世', '界', '!'], got

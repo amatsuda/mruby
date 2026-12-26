@@ -1057,7 +1057,7 @@ module Enumerable
       end
     elsif Array === self
       i = 0
-      while i < self.size
+      while i < self.length
         x = self[i]
         state.__sum_add(x) || add.(x)
         i += 1

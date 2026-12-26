@@ -328,7 +328,9 @@ range_inspect(mrb_state *mrb, mrb_value range)
   mrb_value str;
   struct RRange *r = mrb_range_ptr(mrb, range);
 
-  if (!mrb_nil_p(RANGE_BEG(r))) {
+  /* a nil end is left out, but not both of them: `..` is not a range */
+  mrb_bool both_nil = mrb_nil_p(RANGE_BEG(r)) && mrb_nil_p(RANGE_END(r));
+  if (both_nil || !mrb_nil_p(RANGE_BEG(r))) {
     str  = mrb_inspect(mrb, RANGE_BEG(r));
     str  = mrb_str_dup(mrb, str);
     mrb_str_cat(mrb, str, "...", RANGE_EXCL(r) ? 3 : 2);
@@ -336,7 +338,7 @@ range_inspect(mrb_state *mrb, mrb_value range)
   else {
     str = mrb_str_new(mrb, "...", RANGE_EXCL(r) ? 3 : 2);
   }
-  if (!mrb_nil_p(RANGE_END(r))) {
+  if (both_nil || !mrb_nil_p(RANGE_END(r))) {
     /* the end's inspect must not reach the string under construction */
     mrb_str_ptr(str)->c = NULL; /* hide from ObjectSpace.each_object */
     mrb_value str2 = mrb_inspect(mrb, RANGE_END(r));

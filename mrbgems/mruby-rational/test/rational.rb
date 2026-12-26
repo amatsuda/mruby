@@ -962,6 +962,9 @@ assert('Rational#div, #%, #divmod and #remainder with a Float') do
   assert_equal 0.5, x % 0.75
   assert_equal [4, 0.5], x.divmod(0.75)
   assert_equal(-0.5, (-x).remainder(0.75))
+  inf = 1.0 / 0.0
+  assert_rational(-x, (-x).remainder(inf))
+  assert_rational x, x.remainder(-inf)
   assert_raise(ZeroDivisionError) { x.div(0.0) }
   assert_raise(ZeroDivisionError) { x % 0.0 }
 end

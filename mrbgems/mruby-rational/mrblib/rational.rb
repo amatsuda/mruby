@@ -183,7 +183,9 @@ class Rational < Numeric
   #
   def remainder(other)
     r = self % other
-    r != 0 && negative? != (other < 0) ? r - other : r
+    return r if r == 0 || negative? == (other < 0)
+    # NaN is what `%` gives for an infinite numeric
+    r == r ? r - other : self
   end
 
   private
